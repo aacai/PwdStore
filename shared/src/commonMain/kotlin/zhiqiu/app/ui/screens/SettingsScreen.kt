@@ -20,7 +20,7 @@ import zhiqiu.applewidgets.kmp.oink.theme.OinkTheme
 import zhiqiu.app.ui.components.OutlinedTextField
 import zhiqiu.applewidgets.kmp.basic.RadioButton
 import zhiqiu.app.ui.components.AppScaffold as Scaffold
-import zhiqiu.applewidgets.kmp.basic.Slider
+import zhiqiu.applewidgets.kmp.oink.basic.OinkSlider
 import zhiqiu.app.ui.components.AppSnackbarHost as SnackbarHost
 import zhiqiu.app.ui.components.AppSnackbarHostState as SnackbarHostState
 import zhiqiu.applewidgets.kmp.basic.Switch
@@ -191,10 +191,13 @@ fun SettingsScreen(
                                     style = OinkTheme.textStyles.caption,
                                     color = OinkTheme.colors.text2,
                                 )
-                                Slider(
+                                OinkSlider(
                                     value = (auth.duration / 24).toFloat().coerceIn(0.5f, 7f),
                                     onValueChange = { save(auth.copy(duration = (it * 2).toInt() / 2f * 24.0)) },
                                     valueRange = 0.5f..7f,
+                                    steps = 12,
+                                    ticks = 14,
+                                    valueLabel = { "${daysText(it * 24.0)} 天" },
                                 )
                             }
                         }

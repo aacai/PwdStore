@@ -1,5 +1,9 @@
 package zhiqiu.app
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -7,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalWindowInfo
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -19,6 +24,9 @@ import zhiqiu.app.ui.AppBackground
 import zhiqiu.app.ui.PlatformBackHandler
 import zhiqiu.app.ui.PwdTheme
 import zhiqiu.app.ui.Route
+import zhiqiu.app.ui.rank
+import zhiqiu.app.ui.rememberRouteSlideDistance
+import zhiqiu.app.ui.routeTransition
 import zhiqiu.app.ui.screens.DetailScreen
 import zhiqiu.app.ui.screens.EditPasswordScreen
 import zhiqiu.app.ui.screens.HomeScreen
@@ -26,6 +34,7 @@ import zhiqiu.app.ui.screens.ResetMasterPasswordScreen
 import zhiqiu.app.ui.screens.SettingsScreen
 import zhiqiu.app.ui.screens.SetupMasterPasswordScreen
 import zhiqiu.app.ui.screens.UnlockScreen
+import zhiqiu.applewidgets.kmp.oink.theme.OinkTheme
 
 @Composable
 fun App() {
@@ -94,8 +103,21 @@ fun App() {
     }
 
     PwdTheme(themeMode) {
+        val routeSlideDistance = rememberRouteSlideDistance()
         AppBackground {
-            when (val r = route) {
+            AnimatedContent(
+                targetState = route,
+                transitionSpec = {
+                    routeTransition(
+                        forward = targetState.rank >= initialState.rank,
+                        distancePx = routeSlideDistance,
+                    )
+                },
+                modifier = Modifier.fillMaxSize(),
+                label = "RouteTransition",
+            ) { r ->
+                Box(Modifier.fillMaxSize().background(OinkTheme.colors.bg)) {
+                    when (r) {
                 Route.Boot, Route.Setup -> SetupMasterPasswordScreen(
                     repo = repo,
                     onDone = { route = Route.Home },
@@ -173,6 +195,8 @@ fun App() {
                         route = if (r.id != null) Route.Detail(r.id) else Route.Home
                     },
                 )
+                    }
+                }
             }
         }
     }

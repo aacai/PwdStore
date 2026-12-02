@@ -99,6 +99,12 @@ android {
     }
 
     buildTypes {
+        getByName("debug") {
+            // 与已安装版本保持同一签名，避免 INSTALL_FAILED_UPDATE_INCOMPATIBLE 并保留数据
+            if (canSignRelease) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -123,3 +129,4 @@ android {
         compose = true
     }
 }
+

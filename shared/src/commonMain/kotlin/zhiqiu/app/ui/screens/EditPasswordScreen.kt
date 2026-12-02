@@ -1,5 +1,6 @@
 package zhiqiu.app.ui.screens
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,15 +10,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import zhiqiu.app.ui.components.AlertDialog
 import zhiqiu.app.ui.components.Button
+import zhiqiu.applewidgets.kmp.basic.Chip
 import zhiqiu.applewidgets.kmp.basic.IconButton
 import zhiqiu.applewidgets.kmp.oink.theme.OinkTheme
 import zhiqiu.app.ui.components.OutlinedTextField
 import zhiqiu.app.ui.components.AppScaffold as Scaffold
-import zhiqiu.applewidgets.kmp.basic.Slider
+import zhiqiu.applewidgets.kmp.oink.basic.OinkSlider
 import zhiqiu.app.ui.components.AppSnackbarHost as SnackbarHost
 import zhiqiu.app.ui.components.AppSnackbarHostState as SnackbarHostState
 import zhiqiu.applewidgets.kmp.basic.Switch
@@ -49,6 +52,8 @@ import zhiqiu.app.ui.components.AppIcons
 import zhiqiu.app.ui.components.IconGlyph
 import zhiqiu.app.ui.components.PasswordVisibilityToggle
 import zhiqiu.app.ui.screenWindowInsets
+
+private val emailDomains = listOf("@qq.com", "@gmail.com", "@163.com", "@outlook.com", "@icloud.com")
 
 @Composable
 fun EditPasswordScreen(
@@ -117,33 +122,27 @@ fun EditPasswordScreen(
                                 .height(360.dp)
                                 .verticalScroll(rememberScrollState()),
                         ) {
-                            IconCatalog.all.chunked(3).forEach { row ->
-                                Row(
-                                    Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    row.forEach { opt ->
-                                        TextButton(
-                                            onClick = {
-                                                iconKey = opt.key
-                                                if (title.isBlank() ||
-                                                    IconCatalog.all.any { s.iconLabel(it.key) == title }
-                                                ) {
-                                                    title = s.iconLabel(opt.key)
-                                                }
-                                                iconMenu = false
-                                            },
-                                            modifier = Modifier.weight(1f),
+                            IconCatalog.all.forEach { opt ->
+                                TextButton(
+                                    onClick = {
+                                        iconKey = opt.key
+                                        if (title.isBlank() ||
+                                            IconCatalog.all.any { s.iconLabel(it.key) == title }
                                         ) {
-                                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                                IconGlyph(opt.key, Modifier.size(28.dp))
-                                                Spacer(Modifier.height(4.dp))
-                                                Text(s.iconLabel(opt.key))
-                                            }
+                                            title = s.iconLabel(opt.key)
                                         }
-                                    }
-                                    repeat(3 - row.size) {
-                                        Spacer(Modifier.weight(1f))
+                                        iconMenu = false
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Row(
+                                        Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.Start,
+                                    ) {
+                                        IconGlyph(opt.key, Modifier.size(24.dp))
+                                        Spacer(Modifier.width(12.dp))
+                                        Text(s.iconLabel(opt.key))
                                     }
                                 }
                             }
@@ -161,6 +160,20 @@ fun EditPasswordScreen(
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
+            if (username.isNotBlank()) {
+                Spacer(Modifier.height(4.dp))
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    emailDomains.forEach { domain ->
+                        Chip(
+                            text = domain,
+                            onClick = { username = username.substringBefore('@').trim() + domain },
+                        )
+                    }
+                }
+            }
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(
                 value = password,
@@ -293,7 +306,7 @@ fun EditPasswordScreen(
                         repo.writeGeneratorPrefs(local)
                     }
                     Text(s.passwordLength(local.length))
-                    Slider(
+                    OinkSlider(
                         value = local.length.toFloat(),
                         onValueChange = {
                             local = local.copy(length = it.toInt().coerceIn(4, 20))
@@ -301,6 +314,9 @@ fun EditPasswordScreen(
                             repo.writeGeneratorPrefs(local)
                         },
                         valueRange = 4f..20f,
+                        steps = 16,
+                        ticks = 5,
+                        valueLabel = { it.toInt().toString() },
                     )
                 }
             },

@@ -192,7 +192,6 @@ fun UnlockScreen(
     val kind = remember { BiometricAuth.sensorKind() }
     val canBio = auth.biometricEnabled && available
     val inviteBio = available && !auth.biometricEnabled
-    var prompted by remember { mutableStateOf(false) }
 
     fun unlockOk() {
         repo.onManualUnlockSuccess()
@@ -254,13 +253,6 @@ fun UnlockScreen(
             },
             onError = { msg -> scope.launch { snack.showSnackbar(msg) } },
         )
-    }
-
-    LaunchedEffect(Unit) {
-        if (canBio && !prompted) {
-            prompted = true
-            runBiometric()
-        }
     }
 
     Scaffold(
