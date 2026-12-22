@@ -28,6 +28,11 @@ defaults:
   run:
     shell: bash
 
+env:
+  # HarmonyOS command-line-tools 自带 SDK；KBA Kotlin 通过 OHOS_SDK_HOME 定位 sysroot
+  OHOS_TOOLS_VERSION: "6.1.1.280"
+  OHOS_TOOLS_SHA256: "b9caf7b73c541b90e6c8f3c7c3de7f2bea9b35e41e80cd3525f2f759ebf16cf4"
+
 jobs:
   # 在 Linux runner 上交叉编译 Kuikly 业务 so（ohosArm64）
   # 只产出 libshared.so / libshared_api.h；打 HAP 与签名仍需 DevEco Studio + 华为证书
@@ -43,6 +48,26 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Restore OpenHarmony SDK cache
+        id: ohos-sdk-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/harmonyos-tools
+          key: ohos-sdk-${{ env.OHOS_TOOLS_VERSION }}
+
+      - name: Install OpenHarmony SDK
+        if: steps.ohos-sdk-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          url="https://image.cdn.dog/commandline-tools-linux-x64-${OHOS_TOOLS_VERSION}.zip"
+          zip="$RUNNER_TEMP/commandline-tools-linux.zip"
+          echo "Downloading $url"
+          curl -fL --retry 3 -o "$zip" "$url"
+          echo "${OHOS_TOOLS_SHA256}  $zip" | sha256sum --check
+          unzip -q "$zip" -d "$RUNNER_TEMP/harmonyos-tools"
+          rm -f "$zip"
+          test -d "$RUNNER_TEMP/harmonyos-tools/command-line-tools/sdk/default/openharmony/native/sysroot"
+
       - name: Grant execute permission for gradlew
         run: chmod +x ohos/gradlew
 
@@ -54,6 +79,7 @@ jobs:
       - name: Build Kuikly ohosArm64 shared library
         working-directory: ohos
         env:
+          OHOS_SDK_HOME: ${{ runner.temp }}/harmonyos-tools/command-line-tools/sdk/default/openharmony
           KUIKLY_AGP_VERSION: "7.4.2"
           KUIKLY_KOTLIN_VERSION: "2.0.21-KBA-010"
         run: |
