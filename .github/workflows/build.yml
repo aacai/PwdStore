@@ -15,6 +15,10 @@ on:
         description: "Build iOS simulator .app（真机 IPA 需 Apple 证书 Secrets）"
         type: boolean
         default: false
+      build_ohos:
+        description: "Build HarmonyOS (Kuikly libshared.so + ohosApp)"
+        type: boolean
+        default: true
   push:
     tags:
       - "v*"
@@ -58,7 +62,7 @@ jobs:
             fi
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "PwdStore $version" >> "$GITHUB_STEP_SUMMARY"
+          echo "密码盒 $version" >> "$GITHUB_STEP_SUMMARY"
 
   # ----------------------------------------------------------------
   # Android：release APK（arm64-v8a），必须用仓库 Secrets 签名
@@ -371,11 +375,88 @@ jobs:
           if-no-files-found: ignore
 
   # ----------------------------------------------------------------
+  # HarmonyOS：Kuikly 业务 so（ohosArm64）+ 填好产物的 ohosApp
+  # 只产出 libshared.so / libshared_api.h；打 HAP 与签名仍需 DevEco Studio + 华为证书
+  # ----------------------------------------------------------------
+  ohos:
+    if: github.event_name == 'push' || inputs.build_ohos
+    needs: version-check
+    runs-on: ubuntu-latest
+    env:
+      # KBA Kotlin 通过 OHOS_SDK_HOME 定位 OpenHarmony sysroot
+      OHOS_TOOLS_VERSION: "6.1.1.280"
+      OHOS_TOOLS_SHA256: "b9caf7b73c541b90e6c8f3c7c3de7f2bea9b35e41e80cd3525f2f759ebf16cf4"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Restore OpenHarmony SDK cache
+        id: ohos-sdk-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/harmonyos-tools
+          key: ohos-sdk-${{ env.OHOS_TOOLS_VERSION }}
+
+      - name: Install OpenHarmony SDK
+        if: steps.ohos-sdk-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          url="https://image.cdn.dog/commandline-tools-linux-x64-${OHOS_TOOLS_VERSION}.zip"
+          zip="$RUNNER_TEMP/commandline-tools-linux.zip"
+          echo "Downloading $url"
+          curl -fL --retry 3 -o "$zip" "$url"
+          echo "${OHOS_TOOLS_SHA256}  $zip" | sha256sum --check
+          unzip -q "$zip" -d "$RUNNER_TEMP/harmonyos-tools"
+          rm -f "$zip"
+          test -d "$RUNNER_TEMP/harmonyos-tools/command-line-tools/sdk/default/openharmony/native/sysroot"
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x ohos/gradlew
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.0"
+
+      - name: Build Kuikly ohosArm64 shared library
+        working-directory: ohos
+        env:
+          OHOS_SDK_HOME: ${{ runner.temp }}/harmonyos-tools/command-line-tools/sdk/default/openharmony
+          KUIKLY_AGP_VERSION: "7.4.2"
+          KUIKLY_KOTLIN_VERSION: "2.0.21-KBA-010"
+        run: ./gradlew :kuiklyShared:linkSharedReleaseSharedOhosArm64 --no-daemon --stacktrace
+
+      - name: Package ohosApp with artifacts
+        env:
+          APP_VERSION: ${{ needs.version-check.outputs.version }}
+        run: |
+          set -euo pipefail
+          bin="ohos/kuiklyShared/build/bin/ohosArm64/sharedReleaseShared"
+          cp -r ohos/ohosApp dist/ohosApp
+          mkdir -p dist/ohosApp/entry/libs/arm64-v8a \
+                   dist/ohosApp/entry/src/main/cpp/thirdparty/biz_entry
+          cp "$bin/libshared.so" dist/ohosApp/entry/libs/arm64-v8a/
+          cp "$bin/libshared_api.h" dist/ohosApp/entry/src/main/cpp/thirdparty/biz_entry/
+          (cd dist && zip -q -r "../kuikly-ohos-$APP_VERSION.zip" ohosApp)
+
+      - name: Upload HarmonyOS artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ohos
+          path: kuikly-ohos-*.zip
+          if-no-files-found: error
+
+  # ----------------------------------------------------------------
   # Release：tag 推送时汇总产物
   # ----------------------------------------------------------------
   release:
     if: startsWith(github.ref, 'refs/tags/')
-    needs: [version-check, android, desktop, desktop-arm, ios]
+    needs: [version-check, android, desktop, desktop-arm, ios, ohos]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -462,7 +543,7 @@ jobs:
       - name: Generate release notes manifest
         run: |
           {
-            echo "# PwdStore ${GITHUB_REF_NAME}"
+            echo "# 密码盒 ${GITHUB_REF_NAME}"
             echo
             echo "各平台安装包："
             echo
@@ -475,6 +556,7 @@ jobs:
                 *.deb) desc="Linux deb" ;;
                 ios-simulator.zip) desc="iOS 模拟器包" ;;
                 *.ipa) desc="iOS 真机 IPA" ;;
+                kuikly-ohos-*.zip) desc="鸿蒙 Kuikly 宿主工程（含 libshared.so / libshared_api.h，需 DevEco 打包签名）" ;;
                 *) desc="其他产物" ;;
               esac
               printf -- '- `%s` — %s\n' "$f" "$desc"

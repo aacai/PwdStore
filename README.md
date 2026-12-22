@@ -78,7 +78,7 @@ cd ohos
 
 脚本会编译 `libshared.so` 并拷贝 `libshared.so`、`libshared_api.h` 到 `ohosApp/entry` 对应目录；随后用 DevEco Studio 打开 `ohos/ohosApp`，执行 `ohpm install`、配置签名并运行 `entry`。注意 KBA Kotlin 的 `ohosArm64` 链接任务名为 `linkSharedDebugSharedOhosArm64`，与 Kuikly 官方一致。
 
-推荐用 GitHub Actions 的 `Build HarmonyOS (Kuikly)` 工作流（手动触发，或推 `feat/kuikly-ohos` 分支且改动 `ohos/` 时自动触发）：Linux runner 会自动安装 OpenHarmony SDK（KBA Kotlin 的 `OHOS_SDK_HOME` 要求）并编译出 `libshared.so` / `libshared_api.h`，连同填好产物的 `ohosApp` 打成 `kuikly-ohos-Debug` artifact（约 1.7 MB）。下载解压后直接用 DevEco Studio 打开 `ohosApp`，`ohpm install`、签名并运行 `entry` 即可，省去本地下载数 GB 工具链。CI 不负责 HAP 打包与签名。
+推荐用 GitHub Actions 的 `Build Packages` 工作流（手动触发时勾选 `Build HarmonyOS`，或推 `v*` 标签时随其他平台一起构建）：Linux runner 会自动安装 OpenHarmony SDK（KBA Kotlin 的 `OHOS_SDK_HOME` 要求）并编译出 `libshared.so` / `libshared_api.h`，连同填好产物的 `ohosApp` 打成 `kuikly-ohos-<版本>.zip`（作为 artifact 及 Release 附件，约 1.7 MB）。下载解压后直接用 DevEco Studio 打开 `ohosApp`，`ohpm install`、签名并运行 `entry` 即可，省去本地下载数 GB 工具链。CI 不负责 HAP 打包与签名。
 
 ## 版本与发布
 
