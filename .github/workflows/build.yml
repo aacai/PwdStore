@@ -437,6 +437,7 @@ jobs:
         run: |
           set -euo pipefail
           bin="ohos/kuiklyShared/build/bin/ohosArm64/sharedReleaseShared"
+          mkdir -p dist
           cp -r ohos/ohosApp dist/ohosApp
           mkdir -p dist/ohosApp/entry/libs/arm64-v8a \
                    dist/ohosApp/entry/src/main/cpp/thirdparty/biz_entry
