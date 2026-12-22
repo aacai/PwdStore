@@ -1,4 +1,4 @@
-# PwdStore
+# 密码盒（PwdStore）
 
 本地密码管理器。数据只存在本机，无账号、无云同步；默认不联网，仅在你主动生成「文件下载链接二维码」时才会上传到临时镜像。
 
@@ -60,6 +60,25 @@
 - 条目敏感字段入库加密：用户名、密码、备注、历史密码
 - 主密码经 PBKDF2 派生密钥；设备侧另有密钥保护免密/指纹用的主密码密文
 - 全程本地存储；**内容二维码**不上传；仅「下载链接二维码」会把文件传到临时镜像（与 CI Release 镜像策略一致）
+
+## 鸿蒙（HarmonyOS）构建（KuiklyUI 接入中）
+
+基于 [KuiklyUI](https://github.com/Tencent-TDS/KuiklyUI) 2.26.0 搭建独立的鸿蒙构建链路，不改动现有 Compose Multiplatform 的 Android/iOS/桌面工程：
+
+- `ohos/kuiklyShared`：KMP 业务模块，使用 Kuikly DSL 编写页面（`@Page`），编译为 `ohosArm64` 的 `libshared.so`
+- `ohos/ohosApp`：DevEco Studio 宿主工程，接入 `@kuikly-open/render:2.26.0`，通过 NAPI 加载业务 so
+- 当前仅含占位首页 `PasswordBox`（显示「密码盒」），原有密码库逻辑尚未迁移到 Kuikly
+
+构建前置条件：DevEco Studio 5.1.0+（HarmonyOS SDK API >= 18）、JDK 17、`OHOS_SDK_HOME`（或 `DEVECO_SDK_HOME` / `TOOL_HOME`）。首次运行会由 Gradle 下载 Kotlin/Native 的 OHOS llvm/sysroot 工具链。
+
+```powershell
+cd ohos
+.\build_ohos.ps1
+```
+
+脚本会编译 `libshared.so` 并拷贝 `libshared.so`、`libshared_api.h` 到 `ohosApp/entry` 对应目录；随后用 DevEco Studio 打开 `ohos/ohosApp`，执行 `ohpm install`、配置签名并运行 `entry`。注意 KBA Kotlin 的 `ohosArm64` 链接任务名为 `linkSharedDebugSharedOhosArm64`，与 Kuikly 官方一致。
+
+推荐用 GitHub Actions 的 `Build HarmonyOS (Kuikly)` 工作流（手动触发，或推 `feat/kuikly-ohos` 分支且改动 `ohos/` 时自动触发）：Linux runner 会自动安装 OpenHarmony SDK（KBA Kotlin 的 `OHOS_SDK_HOME` 要求）并编译出 `libshared.so` / `libshared_api.h`，连同填好产物的 `ohosApp` 打成 `kuikly-ohos-Debug` artifact（约 1.7 MB）。下载解压后直接用 DevEco Studio 打开 `ohosApp`，`ohpm install`、签名并运行 `entry` 即可，省去本地下载数 GB 工具链。CI 不负责 HAP 打包与签名。
 
 ## 版本与发布
 

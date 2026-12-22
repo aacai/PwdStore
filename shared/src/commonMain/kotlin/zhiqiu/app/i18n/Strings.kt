@@ -10,7 +10,7 @@ import zhiqiu.app.data.PasswordCategory
 import zhiqiu.app.data.ThemeMode
 
 class Strings(private val zh: Boolean) {
-    val appName = "PwdStore"
+    val appName = "密码盒"
     val ok = if (zh) "确定" else "OK"
     val cancel = if (zh) "取消" else "Cancel"
     val close = if (zh) "关闭" else "Close"

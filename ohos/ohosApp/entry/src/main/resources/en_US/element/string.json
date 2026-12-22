@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "Password Box"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "Password Box"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "Password Box"
+    }
+  ]
+}
