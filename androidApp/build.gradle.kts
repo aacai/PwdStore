@@ -12,6 +12,7 @@ kotlin {
 }
 dependencies {
     implementation(project(":shared"))
+    implementation(project(":passfill"))
 
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.fragment)

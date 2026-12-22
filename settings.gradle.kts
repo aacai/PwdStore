@@ -33,6 +33,7 @@ plugins {
 
 include(":androidApp")
 include(":desktopApp")
+include(":passfill")
 include(":shared")
 
 // okui 子模块中的组件库与 oink 主题（oink 依赖同模块下的 applewidgets-ui）

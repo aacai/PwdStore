@@ -3,4 +3,21 @@
     <string name="app_name">密码盒</string>
     <string name="autofill_service_label">密码盒 自动填充</string>
     <string name="autofill_unlock">解锁 密码盒 以自动填充</string>
+
+    <string name="save">保存</string>
+    <string name="cancel">取消</string>
+    <string name="cd_show_password">显示密码</string>
+
+    <string name="autofill_save_title">保存到密码盒</string>
+    <string name="autofill_save_hint">刚登录的账号密码可存入本地保险库，加密保存。</string>
+    <string name="autofill_save_locked">密码库已锁定，请先解锁再保存</string>
+    <string name="autofill_save_master_hint">主密码</string>
+    <string name="autofill_save_unlock">解锁</string>
+    <string name="autofill_save_name">名称</string>
+    <string name="autofill_save_username">账号 / 邮箱</string>
+    <string name="autofill_save_password">密码</string>
+    <string name="autofill_save_category">分类</string>
+    <string name="autofill_save_wrong_master">主密码错误</string>
+    <string name="autofill_save_done">已保存到密码盒</string>
+    <string name="autofill_save_duplicate">已存在相同条目</string>
 </resources>
