@@ -1,0 +1,3 @@
+# 保留 Kuikly 运行时通过反射查找的属性与方法
+-keep-property-name
+initKuikly

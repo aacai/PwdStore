@@ -9,7 +9,7 @@ fun main() = application {
     AppBootstrap.init(AppPaths.dataDir())
     Window(
         onCloseRequest = ::exitApplication,
-        title = "PwdStore",
+        title = "密码盒",
     ) {
         App()
     }

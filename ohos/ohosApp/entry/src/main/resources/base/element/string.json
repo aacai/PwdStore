@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "密码盒"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "密码盒"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "密码盒"
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+name: Build HarmonyOS (Kuikly)
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: "Kuikly 业务 so 构建类型"
+        type: choice
+        options:
+          - Debug
+          - Release
+        default: Debug
+  push:
+    branches:
+      - "feat/kuikly-ohos"
+    paths:
+      - "ohos/**"
+      - ".github/workflows/build-ohos.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-ohos-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # 在 Linux runner 上交叉编译 Kuikly 业务 so（ohosArm64）
+  # 只产出 libshared.so / libshared_api.h；打 HAP 与签名仍需 DevEco Studio + 华为证书
+  kuikly-ohos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # KBA Kotlin 2.0.21-KBA-010 需要 JDK 17
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x ohos/gradlew
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.0"
+
+      - name: Build Kuikly ohosArm64 shared library
+        working-directory: ohos
+        env:
+          KUIKLY_AGP_VERSION: "7.4.2"
+          KUIKLY_KOTLIN_VERSION: "2.0.21-KBA-010"
+        run: |
+          if [ "${{ inputs.build_type }}" = "Release" ]; then
+            ./gradlew :kuiklyShared:linkSharedReleaseSharedOhosArm64 --no-daemon --stacktrace
+          else
+            ./gradlew :kuiklyShared:linkSharedDebugSharedOhosArm64 --no-daemon --stacktrace
+          fi
+
+      - name: Copy artifacts for DevEco
+        env:
+          BUILD_TYPE: ${{ inputs.build_type || 'Debug' }}
+        run: |
+          variant=sharedDebugShared
+          if [ "$BUILD_TYPE" = "Release" ]; then
+            variant=sharedReleaseShared
+          fi
+          bin="ohos/kuiklyShared/build/bin/ohosArm64/$variant"
+          cp -r ohos/ohosApp dist/ohosApp
+          mkdir -p dist/ohosApp/entry/libs/arm64-v8a \
+                   dist/ohosApp/entry/src/main/cpp/thirdparty/biz_entry
+          cp "$bin/libshared.so" dist/ohosApp/entry/libs/arm64-v8a/
+          cp "$bin/libshared_api.h" dist/ohosApp/entry/src/main/cpp/thirdparty/biz_entry/
+
+      - name: Upload Kuikly OHOS artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: kuikly-ohos-${{ inputs.build_type || 'Debug' }}
+          path: dist/
+          if-no-files-found: error
